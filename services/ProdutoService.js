@@ -1,4 +1,3 @@
-
 import {
   collection,
   addDoc,
@@ -28,12 +27,20 @@ function obterProdutosRef() {
   return collection(db, 'usuarios', uid, 'produtos');
 }
 
-
 export async function cadastrarProduto(produto) {
   const nomeFormatado = produto.nome.trim();
 
   if (!nomeFormatado) {
     throw new Error('Informe o nome do produto.');
+  }
+
+  if (
+    !Number.isSafeInteger(produto.quantidade) ||
+    produto.quantidade <= 0 ||
+    !Number.isSafeInteger(produto.quantidade2) ||
+    produto.quantidade2 <= 0
+  ) {
+    throw new Error('Informe apenas números inteiros maiores que zero.');
   }
 
   const produtos = await listarProdutos();
@@ -57,7 +64,6 @@ export async function cadastrarProduto(produto) {
   return docRef.id;
 }
 
-
 export async function listarProdutos() {
   const resultado = await getDocs(obterProdutosRef());
 
@@ -67,13 +73,19 @@ export async function listarProdutos() {
   }));
 }
 
-
 export async function atualizarProduto(id, dados) {
   const uid = obterUid();
   const nomeFormatado = dados.nome.trim();
 
   if (!nomeFormatado) {
     throw new Error('Informe o nome do produto.');
+  }
+
+  if (
+    !Number.isSafeInteger(dados.quantidade2) ||
+    dados.quantidade2 <= 0
+  ) {
+    throw new Error('Informe apenas números inteiros maiores que zero.');
   }
 
   const produtos = await listarProdutos();
@@ -97,9 +109,13 @@ export async function atualizarProduto(id, dados) {
     id
   );
 
+  // A quantidade em estoque só pode ser alterada por lançamentos.
   await updateDoc(produtoRef, {
-    ...dados,
     nome: nomeFormatado,
+    categoriaId: dados.categoriaId,
+    categoria: dados.categoria,
+    unmedida: dados.unmedida,
+    quantidade2: dados.quantidade2,
   });
 }
 

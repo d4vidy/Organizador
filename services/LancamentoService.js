@@ -31,10 +31,12 @@ export async function registrarLancamento({
   }
 
   if (
-    !Number.isFinite(quantidade) ||
+    !Number.isSafeInteger(quantidade) ||
     quantidade <= 0
   ) {
-    throw new Error('A quantidade deve ser maior que zero.');
+    throw new Error(
+      'A quantidade deve ser um número inteiro maior que zero.'
+    );
   }
 
   const uid = obterUid();
@@ -59,13 +61,15 @@ export async function registrarLancamento({
     }
 
     const produto = produtoSnapshot.data();
-    const estoqueAtual = Number(produto.quantidade);
+    const estoqueAtual = produto.quantidade;
 
     if (
-      !Number.isFinite(estoqueAtual) ||
+      !Number.isSafeInteger(estoqueAtual) ||
       estoqueAtual < 0
     ) {
-      throw new Error('O estoque atual do produto é inválido.');
+      throw new Error(
+        'O estoque atual do produto é inválido.'
+      );
     }
 
     const novaQuantidade =
@@ -79,8 +83,15 @@ export async function registrarLancamento({
       );
     }
 
+    if (!Number.isSafeInteger(novaQuantidade)) {
+      throw new Error(
+        'A quantidade em estoque excede o limite permitido.'
+      );
+    }
+
     transaction.update(produtoRef, {
       quantidade: novaQuantidade,
+      ultimoLancamentoId: lancamentoRef.id,
     });
 
     transaction.set(lancamentoRef, {

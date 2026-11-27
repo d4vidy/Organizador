@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 
 import {
@@ -17,14 +16,14 @@ import { Ionicons } from '@expo/vector-icons';
 
 import {
   cadastrarProduto as salvarProdutoNoBanco,
-  atualizarProduto
+  atualizarProduto,
 } from '../services/ProdutoService';
 
 import {
   listarCategorias,
   cadastrarCategoria as salvarCategoriaNoBanco,
 } from '../services/CategoriaService';
-import { listarUnidadesMedida } from '../services/UnidadeMedidaService'; 
+import { listarUnidadesMedida } from '../services/UnidadeMedidaService';
 
 import ModalCategoria from '../componentes/ModalCategoria';
 import ModalMedida from '../componentes/ModalMedida';
@@ -34,6 +33,8 @@ import { styles } from '../style/CadastroStyle';
 
 export default function CadastroProduto({ navigation, route }) {
   const produtoEditando = route.params?.produto;
+  const modoEdicao = Boolean(produtoEditando?.id);
+
   const [nome, setNome] = useState('');
   const [categoria, setCategoria] = useState('');
   const [categoriaId, setCategoriaId] = useState('');
@@ -98,7 +99,6 @@ export default function CadastroProduto({ navigation, route }) {
     }
 
     carregarCategorias();
-    
   }, []);
 
   async function adicionarCategoria() {
@@ -133,11 +133,17 @@ export default function CadastroProduto({ navigation, route }) {
     }
   }
 
+  function alterarQuantidade(texto, atualizarCampo) {
+    if (!/[^0-9]/.test(texto)) {
+      atualizarCampo(texto);
+    }
+  }
+
   async function cadastrarProduto() {
     if (
       nome.trim() === '' ||
       categoriaId === '' ||
-      quantidade.trim() === '' ||
+      (!modoEdicao && quantidade.trim() === '') ||
       unmedida.trim() === '' ||
       quantidade2.trim() === ''
     ) {
@@ -148,18 +154,22 @@ export default function CadastroProduto({ navigation, route }) {
       return;
     }
 
-    const qtd = Number(quantidade.replace(',', '.'));
-    const qtdPorUnidade = Number(quantidade2.replace(',', '.'));
+    const qtd = Number(quantidade);
+    const qtdPorUnidade = Number(quantidade2);
 
     if (
-      !Number.isFinite(qtd) ||
-      !Number.isFinite(qtdPorUnidade) ||
-      qtd <= 0 ||
+      (!modoEdicao && (
+        /[^0-9]/.test(quantidade) ||
+        !Number.isSafeInteger(qtd) ||
+        qtd <= 0
+      )) ||
+      /[^0-9]/.test(quantidade2) ||
+      !Number.isSafeInteger(qtdPorUnidade) ||
       qtdPorUnidade <= 0
     ) {
       Alert.alert(
         'Atenção!',
-        'Informe quantidades numéricas maiores que zero.'
+        'Informe apenas números inteiros maiores que zero.'
       );
       return;
     }
@@ -169,12 +179,11 @@ export default function CadastroProduto({ navigation, route }) {
         nome: nome.trim(),
         categoriaId,
         categoria: categoria.trim(),
-        quantidade: qtd,
         unmedida,
         quantidade2: qtdPorUnidade,
       };
 
-      if (produtoEditando?.id) {
+      if (modoEdicao) {
         await atualizarProduto(produtoEditando.id, dadosProduto);
 
         Alert.alert(
@@ -188,7 +197,10 @@ export default function CadastroProduto({ navigation, route }) {
           ]
         );
       } else {
-        await salvarProdutoNoBanco(dadosProduto);
+        await salvarProdutoNoBanco({
+          ...dadosProduto,
+          quantidade: qtd,
+        });
 
         setNome('');
         setCategoria('');
@@ -239,7 +251,7 @@ export default function CadastroProduto({ navigation, route }) {
             showsVerticalScrollIndicator={false}
           >
             <Text style={styles.titulo}>
-              {produtoEditando ? 'Editar Produto' : 'Cadastro de Produto'}
+              {modoEdicao ? 'Editar Produto' : 'Cadastro de Produto'}
             </Text>
 
             <Text style={styles.label}>Nome do produto</Text>
@@ -280,12 +292,27 @@ export default function CadastroProduto({ navigation, route }) {
 
             <Text style={styles.label}>Quantidade</Text>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                modoEdicao && styles.inputBloqueado,
+              ]}
               placeholder="Ex: 25"
-              keyboardType="numeric"
+              keyboardType="number-pad"
               value={quantidade}
-              onChangeText={setQuantidade}
+              onChangeText={(texto) => {
+                if (!modoEdicao) {
+                  alterarQuantidade(texto, setQuantidade);
+                }
+              }}
+              editable={!modoEdicao}
+              accessibilityState={{ disabled: modoEdicao }}
             />
+
+            {modoEdicao && (
+              <Text style={styles.avisoQuantidade}>
+                Altere a quantidade em estoque pela tela de lançamentos.
+              </Text>
+            )}
 
             <Text style={styles.label}>Unidade de Medida</Text>
 
@@ -313,9 +340,11 @@ export default function CadastroProduto({ navigation, route }) {
             <TextInput
               style={styles.input}
               placeholder="Ex: 1"
-              keyboardType="numeric"
+              keyboardType="number-pad"
               value={quantidade2}
-              onChangeText={setQuantidade2}
+              onChangeText={(texto) =>
+                alterarQuantidade(texto, setQuantidade2)
+              }
             />
 
             <TouchableOpacity
@@ -323,7 +352,7 @@ export default function CadastroProduto({ navigation, route }) {
               onPress={cadastrarProduto}
             >
               <Text style={styles.textoBotao}>
-                {produtoEditando ? 'Salvar Alterações' : 'Cadastrar Produto'}
+                {modoEdicao ? 'Salvar Alterações' : 'Cadastrar Produto'}
               </Text>
             </TouchableOpacity>
 

@@ -1,4 +1,3 @@
-
 import React, { useState, useCallback } from 'react';
 
 import {
@@ -75,6 +74,12 @@ export default function LancamentoScreen({ navigation }) {
     setModalProdutoAberto(false);
   }
 
+  function alterarQuantidade(texto) {
+    if (!/[^0-9]/.test(texto)) {
+      setQuantidade(texto);
+    }
+  }
+
   async function cadastrarLancamento() {
     if (
       !produtoSelecionado ||
@@ -88,17 +93,16 @@ export default function LancamentoScreen({ navigation }) {
       return;
     }
 
-    const quantidadeNumerica = Number(
-      quantidade.replace(',', '.')
-    );
+    const quantidadeNumerica = Number(quantidade);
 
     if (
-      !Number.isFinite(quantidadeNumerica) ||
+      /[^0-9]/.test(quantidade) ||
+      !Number.isSafeInteger(quantidadeNumerica) ||
       quantidadeNumerica <= 0
     ) {
       Alert.alert(
         'Quantidade inválida',
-        'Informe uma quantidade numérica maior que zero.'
+        'Informe uma quantidade inteira maior que zero.'
       );
       return;
     }
@@ -193,9 +197,9 @@ export default function LancamentoScreen({ navigation }) {
             <TextInput
               style={styles.input}
               placeholder="Ex: 10"
-              keyboardType="decimal-pad"
+              keyboardType="number-pad"
               value={quantidade}
-              onChangeText={setQuantidade}
+              onChangeText={alterarQuantidade}
               editable={!salvando}
             />
 

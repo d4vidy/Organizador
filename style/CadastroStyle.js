@@ -1,4 +1,3 @@
-
 import { StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
@@ -30,6 +29,16 @@ export const styles = StyleSheet.create({
     marginBottom: 18,
     fontSize: 15,
     color: '#263238',
+  },
+  inputBloqueado: {
+    backgroundColor: '#ECEFF1',
+    color: '#607D8B',
+  },
+  avisoQuantidade: {
+    fontSize: 12,
+    color: '#607D8B',
+    marginTop: -10,
+    marginBottom: 18,
   },
   botao: {
     backgroundColor: '#00796B',
